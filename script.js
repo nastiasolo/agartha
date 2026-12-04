@@ -1,0 +1,424 @@
+const FRAME_COUNT = 363;
+const PREFETCH_RADIUS = 7;
+const CACHE_LIMIT = 24;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+const page = document.querySelector('.page');
+const stage = document.querySelector('#stage');
+const canvas = document.querySelector('#world');
+const context = canvas.getContext('2d', { alpha: false });
+const status = document.querySelector('#scene-status');
+const progressFill = document.querySelector('#progress-fill');
+const frameCount = document.querySelector('#frame-count');
+const intro = document.querySelector('.intro');
+const captions = [...document.querySelectorAll('.fact, .finale')];
+const scrollCue = document.querySelector('#scroll-cue');
+
+const frames = new Map();
+const pendingFrames = new Map();
+let lastDrawnIndex = -1;
+let targetIndex = 0;
+let scrollTickPending = false;
+
+function clamp(value, min = 0, max = 1) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function framePath(index) {
+  const filename = String(index + 1).padStart(4, '0');
+  return `frames/frame_${filename}.webp`;
+}
+
+function loadFrame(index) {
+  if (frames.has(index)) {
+    return Promise.resolve(frames.get(index));
+  }
+
+  if (pendingFrames.has(index)) {
+    return pendingFrames.get(index);
+  }
+
+  const image = new Image();
+  image.decoding = 'async';
+
+  const loaded = new Promise((resolve, reject) => {
+    image.onload = async () => {
+      try {
+        if (image.decode) {
+          await image.decode();
+        }
+
+        frames.set(index, image);
+        pendingFrames.delete(index);
+        evictDistantFrames();
+        resolve(image);
+      } catch (error) {
+        pendingFrames.delete(index);
+        reject(error);
+      }
+    };
+
+    image.onerror = () => {
+      pendingFrames.delete(index);
+      reject(new Error(`Unable to load ${framePath(index)}`));
+    };
+  });
+
+  pendingFrames.set(index, loaded);
+  image.src = framePath(index);
+  return loaded;
+}
+
+function evictDistantFrames() {
+  if (frames.size <= CACHE_LIMIT) {
+    return;
+  }
+
+  const distant = [...frames.keys()]
+    .sort((left, right) => Math.abs(right - targetIndex) - Math.abs(left - targetIndex));
+
+  while (frames.size > CACHE_LIMIT && distant.length) {
+    const index = distant.shift();
+
+    if (Math.abs(index - targetIndex) > PREFETCH_RADIUS + 2) {
+      frames.delete(index);
+    }
+  }
+}
+
+function drawImage(image) {
+  if (!image || !context) {
+    return;
+  }
+
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const scale = Math.max(width / image.width, height / image.height);
+  const drawWidth = image.width * scale;
+  const drawHeight = image.height * scale;
+  const x = (width - drawWidth) / 2;
+  const y = (height - drawHeight) / 2;
+
+  context.clearRect(0, 0, width, height);
+  context.drawImage(image, x, y, drawWidth, drawHeight);
+}
+
+function preloadAround(index) {
+  for (let offset = -PREFETCH_RADIUS; offset <= PREFETCH_RADIUS; offset += 1) {
+    const nextIndex = index + offset;
+
+    if (nextIndex < 0 || nextIndex >= FRAME_COUNT) {
+      continue;
+    }
+
+    loadFrame(nextIndex).catch(() => {});
+  }
+}
+
+function updateCaption(caption, progress) {
+  const start = Number(caption.dataset.start);
+  const end = Number(caption.dataset.end);
+  caption.classList.toggle('is-active', progress >= start && progress <= end);
+}
+
+function updateScene() {
+  scrollTickPending = false;
+
+  const stageStart = stage.getBoundingClientRect().top + window.scrollY;
+  const scrollDistance = Math.max(1, stage.offsetHeight - window.innerHeight);
+  const progress = reducedMotion.matches
+    ? 0
+    : clamp((window.scrollY - stageStart) / scrollDistance);
+
+  targetIndex = Math.round(progress * (FRAME_COUNT - 1));
+  intro.classList.toggle('is-hidden', progress >= 0.11);
+
+  for (const caption of captions) {
+    updateCaption(caption, progress);
+  }
+
+  const sceneNumber = Math.min(3, Math.floor(progress * 3) + 1);
+  progressFill.classList.remove(
+    'progress__fill--one',
+    'progress__fill--two',
+    'progress__fill--three',
+  );
+  progressFill.classList.add(
+    `progress__fill--${['one', 'two', 'three'][sceneNumber - 1]}`,
+  );
+  frameCount.textContent = `${String(sceneNumber).padStart(2, '0')} — 03`;
+
+  if (targetIndex !== lastDrawnIndex) {
+    const previousIndex = lastDrawnIndex;
+    const requestedIndex = targetIndex;
+
+    loadFrame(requestedIndex)
+      .then((image) => {
+        if (targetIndex === requestedIndex) {
+          lastDrawnIndex = requestedIndex;
+          drawImage(image);
+        }
+      })
+      .catch(() => {
+        status.textContent = 'The scene could not load. Please refresh to try again.';
+        status.classList.remove('is-hidden');
+      });
+
+    if (previousIndex < 0 || Math.abs(targetIndex - previousIndex) > 1) {
+      preloadAround(targetIndex);
+    } else {
+      loadFrame(targetIndex + Math.sign(targetIndex - previousIndex) * PREFETCH_RADIUS)
+        .catch(() => {});
+    }
+  }
+}
+
+function requestSceneUpdate() {
+  if (scrollTickPending) {
+    return;
+  }
+
+  scrollTickPending = true;
+  window.requestAnimationFrame(updateScene);
+}
+
+function resizeCanvas() {
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.round(window.innerWidth * pixelRatio);
+  canvas.height = Math.round(window.innerHeight * pixelRatio);
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+  if (frames.has(lastDrawnIndex)) {
+    drawImage(frames.get(lastDrawnIndex));
+  }
+}
+
+function revealTimelineOnScroll() {
+  const timeline = document.querySelector('.timeline');
+
+  if (!('IntersectionObserver' in window)) {
+    return;
+  }
+
+  const observer = new IntersectionObserver((entries, currentObserver) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        currentObserver.unobserve(entry.target);
+      }
+    }
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+
+  timeline.classList.add('timeline--animated');
+  timeline.querySelectorAll('.timeline__item').forEach((item) => {
+    observer.observe(item);
+  });
+}
+
+function revealCivilizationOnScroll() {
+  const section = document.querySelector('.civilization');
+
+  if (!section || !('IntersectionObserver' in window)) {
+    return;
+  }
+
+  const items = section.querySelectorAll('.civilization__feature, .principle');
+  const observer = new IntersectionObserver((entries, currentObserver) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        currentObserver.unobserve(entry.target);
+      }
+    }
+  }, { rootMargin: '0px 0px -10% 0px', threshold: 0.1 });
+
+  section.classList.add('civilization--animated');
+  items.forEach((item) => observer.observe(item));
+}
+
+function revealWondersOnScroll() {
+  const grid = document.querySelector('.wonder__grid');
+
+  if (!grid || !('IntersectionObserver' in window)) {
+    return;
+  }
+
+  const cards = grid.querySelectorAll('.wonder__card');
+  const observer = new IntersectionObserver((entries, currentObserver) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        currentObserver.unobserve(entry.target);
+      }
+    }
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.1 });
+
+  grid.classList.add('is-animated');
+  cards.forEach((card) => observer.observe(card));
+}
+
+function setupJourneyMap() {
+  const map = document.querySelector('#journey-map');
+
+  if (!map) {
+    return;
+  }
+
+  const info = document.querySelector('#journey-info');
+  const infoIndex = document.querySelector('#journey-info-index');
+  const infoTitle = document.querySelector('#journey-info-title');
+  const infoDescription = document.querySelector('#journey-info-description');
+  const points = [...map.querySelectorAll('.journey__point')];
+  let activePoint = points.find((point) => point.classList.contains('is-active')) || points[0];
+  const locations = {
+    valley: {
+      index: '01 / 05',
+      title: 'The Emerald Valley',
+      description: 'An endless landscape of ancient forests, towering mountains and hidden waterfalls.',
+    },
+    city: {
+      index: '02 / 05',
+      title: 'The Golden City',
+      description: 'The heart of Agartha, where ancient temples and monumental architecture rise from the water.',
+    },
+    lakes: {
+      index: '03 / 05',
+      title: 'The Crystal Lakes',
+      description: 'Deep turquoise waters surrounded by mysterious rock formations and luminous natural wonders.',
+    },
+    sanctuaries: {
+      index: '04 / 05',
+      title: 'The Ancient Sanctuaries',
+      description: 'Forgotten temples and sacred places where the secrets of an ancient civilization are believed to remain.',
+    },
+    forest: {
+      index: '05 / 05',
+      title: 'The Whispering Forest',
+      description: 'A mysterious woodland filled with enormous ancient trees, hidden pathways and secrets waiting to be discovered.',
+    },
+  };
+
+  function positionInfo(point) {
+    if (!point) {
+      return;
+    }
+
+    const mapRect = map.getBoundingClientRect();
+    const pointRect = point.getBoundingClientRect();
+    const gap = 12;
+    const cardWidth = info.offsetWidth;
+    const cardHeight = info.offsetHeight;
+    const pointX = pointRect.left - mapRect.left + pointRect.width / 2;
+    const pointY = pointRect.top - mapRect.top + pointRect.height / 2;
+    const padding = 12;
+    const maxLeft = Math.max(padding, mapRect.width - cardWidth - padding);
+    const maxTop = Math.max(padding, mapRect.height - cardHeight - padding);
+    const clampPlacement = ([left, top]) => [
+      Math.min(Math.max(left, padding), maxLeft),
+      Math.min(Math.max(top, padding), maxTop),
+    ];
+    const nearbyPlacements = [
+      [pointX + pointRect.width / 2 + gap, pointY - pointRect.height / 2 - cardHeight - gap],
+      [pointX - pointRect.width / 2 - cardWidth - gap, pointY - pointRect.height / 2 - cardHeight - gap],
+      [pointX + pointRect.width / 2 + gap, pointY + pointRect.height / 2 + gap],
+      [pointX - pointRect.width / 2 - cardWidth - gap, pointY + pointRect.height / 2 + gap],
+    ].map(clampPlacement);
+    const edgePlacements = [
+      [Math.min(Math.max(pointX - cardWidth / 2, padding), maxLeft), padding],
+      [Math.min(Math.max(pointX - cardWidth / 2, padding), maxLeft), maxTop],
+      [padding, Math.min(Math.max(pointY - cardHeight / 2, padding), maxTop)],
+      [maxLeft, Math.min(Math.max(pointY - cardHeight / 2, padding), maxTop)],
+    ];
+    const overlapsPoint = ([left, top]) => (
+      left < pointX + pointRect.width / 2 + gap &&
+      left + cardWidth > pointX - pointRect.width / 2 - gap &&
+      top < pointY + pointRect.height / 2 + gap &&
+      top + cardHeight > pointY - pointRect.height / 2 - gap
+    );
+    const availableNearby = nearbyPlacements.filter((placement) => !overlapsPoint(placement));
+    const availableEdges = edgePlacements.filter((placement) => !overlapsPoint(placement));
+    const centerX = mapRect.width / 2;
+    const centerY = mapRect.height / 2;
+    const candidates = availableNearby.length
+      ? availableNearby
+      : (availableEdges.length ? availableEdges : nearbyPlacements);
+    const placement = candidates.sort(([leftA, topA], [leftB, topB]) => {
+      const proximityA = Math.hypot(leftA + cardWidth / 2 - pointX, topA + cardHeight / 2 - pointY);
+      const proximityB = Math.hypot(leftB + cardWidth / 2 - pointX, topB + cardHeight / 2 - pointY);
+      const centerDistanceA = Math.hypot(leftA + cardWidth / 2 - centerX, topA + cardHeight / 2 - centerY);
+      const centerDistanceB = Math.hypot(leftB + cardWidth / 2 - centerX, topB + cardHeight / 2 - centerY);
+      return proximityA - proximityB - (centerDistanceA - centerDistanceB) * 0.2;
+    })[0];
+    const [left, top] = placement;
+
+    info.style.left = `${left}px`;
+    info.style.top = `${top}px`;
+    info.style.right = 'auto';
+    info.style.bottom = 'auto';
+  }
+
+  function showLocation(locationKey) {
+    const location = locations[locationKey];
+
+    if (!location) {
+      return;
+    }
+
+    for (const point of points) {
+      point.classList.toggle('is-active', point.dataset.location === locationKey);
+    }
+
+    activePoint = points.find((point) => point.dataset.location === locationKey) || activePoint;
+
+    infoIndex.textContent = location.index;
+    infoTitle.textContent = location.title;
+    infoDescription.textContent = location.description;
+    window.requestAnimationFrame(() => positionInfo(activePoint));
+  }
+
+  for (const point of points) {
+    point.addEventListener('mouseenter', () => showLocation(point.dataset.location));
+    point.addEventListener('focus', () => showLocation(point.dataset.location));
+    point.addEventListener('click', () => showLocation(point.dataset.location));
+  }
+
+  showLocation(activePoint.dataset.location);
+  window.addEventListener('resize', () => positionInfo(activePoint));
+}
+
+page.classList.add('is-enhanced');
+page.classList.toggle('is-reduced-motion', reducedMotion.matches);
+revealTimelineOnScroll();
+revealCivilizationOnScroll();
+revealWondersOnScroll();
+setupJourneyMap();
+resizeCanvas();
+requestSceneUpdate();
+
+loadFrame(0)
+  .then((image) => {
+    if (lastDrawnIndex < 0) {
+      lastDrawnIndex = 0;
+      drawImage(image);
+    }
+
+    status.classList.add('is-hidden');
+    preloadAround(0);
+  })
+  .catch(() => {
+    status.textContent = 'The scene could not load. Please refresh to try again.';
+  });
+
+scrollCue.addEventListener('click', () => {
+  window.scrollBy({ top: window.innerHeight * 0.85, behavior: 'smooth' });
+});
+
+window.addEventListener('scroll', requestSceneUpdate, { passive: true });
+window.addEventListener('resize', () => {
+  resizeCanvas();
+  requestSceneUpdate();
+});
+reducedMotion.addEventListener('change', () => {
+  page.classList.toggle('is-reduced-motion', reducedMotion.matches);
+  requestSceneUpdate();
+});
