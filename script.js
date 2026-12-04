@@ -13,12 +13,15 @@ const frameCount = document.querySelector('#frame-count');
 const intro = document.querySelector('.intro');
 const captions = [...document.querySelectorAll('.fact, .finale')];
 const scrollCue = document.querySelector('#scroll-cue');
+const audioToggle = document.querySelector('#audio-toggle');
+const audioVolume = document.querySelector('#audio-volume');
 
 const frames = new Map();
 const pendingFrames = new Map();
 let lastDrawnIndex = -1;
 let targetIndex = 0;
 let scrollTickPending = false;
+let soundscape = null;
 
 function clamp(value, min = 0, max = 1) {
   return Math.min(max, Math.max(min, value));
@@ -130,6 +133,8 @@ function updateScene() {
     ? 0
     : clamp((window.scrollY - stageStart) / scrollDistance);
 
+  soundscape?.onHeroProgress(progress);
+
   targetIndex = Math.round(progress * (FRAME_COUNT - 1));
   intro.classList.toggle('is-hidden', progress >= 0.11);
 
@@ -180,6 +185,104 @@ function requestSceneUpdate() {
 
   scrollTickPending = true;
   window.requestAnimationFrame(updateScene);
+}
+
+function setupSoundscape() {
+  if (!audioToggle) {
+    return null;
+  }
+
+  const ambientAudio = new Audio('audio/ambient.mp3');
+  const swooshAudio = new Audio('audio/swoosh.mp3');
+  const hoverAudio = new Audio('audio/hover.mp3');
+  let fileAudioEnabled = false;
+  let fileLastProgress = 0;
+  let fileLastScrollSound = 0;
+  let volumeLevel = Number(audioVolume?.value || 0.5);
+
+  ambientAudio.loop = true;
+  function applyVolume() {
+    ambientAudio.volume = 0.32 * volumeLevel;
+    swooshAudio.volume = 0.58 * volumeLevel;
+    hoverAudio.volume = 0.52 * volumeLevel;
+  }
+
+  applyVolume();
+
+  audioVolume?.addEventListener('input', () => {
+    volumeLevel = Number(audioVolume.value);
+    applyVolume();
+  });
+
+  function playAudio(audio) {
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  }
+
+  function playSwoosh() {
+    if (!fileAudioEnabled) {
+      return;
+    }
+
+    const sound = swooshAudio.cloneNode();
+    sound.volume = swooshAudio.volume;
+    sound.addEventListener('ended', () => sound.remove(), { once: true });
+    sound.play().catch(() => {});
+  }
+
+  function fileToggleState(isEnabled) {
+    audioToggle.setAttribute('aria-pressed', String(isEnabled));
+    audioToggle.setAttribute('aria-label', isEnabled ? 'Turn sound off' : 'Turn sound on');
+    audioToggle.querySelector('.audio-toggle__label').textContent = isEnabled ? 'Sound on' : 'Sound off';
+    audioToggle.querySelector('.audio-toggle__icon').textContent = isEnabled ? '◉' : '◌';
+  }
+
+  function filePlayHover() {
+    if (fileAudioEnabled) {
+      playAudio(hoverAudio);
+    }
+  }
+
+  audioToggle.addEventListener('click', () => {
+    fileAudioEnabled = !fileAudioEnabled;
+    fileToggleState(fileAudioEnabled);
+
+    if (fileAudioEnabled) {
+      ambientAudio.play().catch(() => {});
+    } else {
+      ambientAudio.pause();
+      ambientAudio.currentTime = 0;
+    }
+  });
+
+  document.querySelectorAll('a, button:not(.library__trigger):not(.mystery__trigger), .realm__card, .wonder__card, .principle').forEach((element) => {
+    element.addEventListener('mouseenter', filePlayHover);
+    element.addEventListener('focus', filePlayHover);
+    element.addEventListener('click', filePlayHover);
+  });
+
+  document.querySelectorAll('.library__trigger, .mystery__trigger').forEach((trigger) => {
+    trigger.addEventListener('click', filePlayHover);
+  });
+
+  return {
+    onHeroProgress(progress) {
+      if (!fileAudioEnabled) {
+        fileLastProgress = progress;
+        return;
+      }
+
+      const delta = Math.abs(progress - fileLastProgress);
+      const moving = delta > 0.0015;
+      if (moving && progress < 0.96 && performance.now() - fileLastScrollSound > 700) {
+        playSwoosh();
+        fileLastScrollSound = performance.now();
+      }
+      fileLastProgress = progress;
+    },
+    playHover: filePlayHover,
+  };
+
 }
 
 function resizeCanvas() {
@@ -403,7 +506,7 @@ function setupLibraryAccordion() {
 
       currentItem.classList.toggle('is-active', isActive);
       trigger.setAttribute('aria-expanded', String(isActive));
-      story.hidden = !isActive;
+      story.setAttribute('aria-hidden', String(!isActive));
     }
   }
 
@@ -434,7 +537,7 @@ function setupMysteries() {
 
       currentCard.classList.toggle('is-active', isActive);
       trigger.setAttribute('aria-expanded', String(isActive));
-      answer.hidden = !isActive;
+      answer.setAttribute('aria-hidden', String(!isActive));
     }
   }
 
@@ -456,6 +559,7 @@ revealWondersOnScroll();
 setupJourneyMap();
 setupLibraryAccordion();
 setupMysteries();
+soundscape = setupSoundscape();
 resizeCanvas();
 requestSceneUpdate();
 

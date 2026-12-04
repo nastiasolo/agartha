@@ -19,6 +19,7 @@ node_modules/
 # Source media and design references not used by the deployed page
 video/*.mp4
 library.webp
+paper.jpg
 reference/
 design-ref/
 test/

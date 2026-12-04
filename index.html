@@ -19,18 +19,28 @@
 
     <main>
       <section class="stage" id="stage" aria-label="A scroll journey into Agartha">
+        <header class="topbar">
+          <a class="wordmark" href="#top" aria-label="Agartha home">
+            <span class="wordmark__symbol" aria-hidden="true">✳</span>
+            <span>AGARTHA</span>
+          </a>
+          <p class="topbar__note">A legend beneath the world</p>
+          <div class="topbar__actions">
+            <label class="audio-mixer" for="audio-volume">
+              <span class="audio-mixer__label">Volume</span>
+              <input class="audio-mixer__range" id="audio-volume" type="range" min="0" max="1" step="0.01" value="0.5" aria-label="Sound volume">
+            </label>
+            <button class="audio-toggle" id="audio-toggle" type="button" aria-pressed="false" aria-label="Turn sound on">
+              <span class="audio-toggle__icon" aria-hidden="true">◌</span>
+              <span class="audio-toggle__label">Sound off</span>
+            </button>
+            <a class="topbar__link" href="#legend-notes">The legend <span class="topbar__arrow" aria-hidden="true">↗</span></a>
+          </div>
+        </header>
+
         <div class="viewport" id="viewport">
           <canvas class="world" id="world" aria-hidden="true"></canvas>
           <div class="veil" aria-hidden="true"></div>
-
-          <header class="topbar">
-            <a class="wordmark" href="#top" aria-label="Agartha home">
-              <span class="wordmark__symbol" aria-hidden="true">✳</span>
-              <span>AGARTHA</span>
-            </a>
-            <p class="topbar__note">A legend beneath the world</p>
-            <a class="topbar__link" href="#legend-notes">The legend <span class="topbar__arrow" aria-hidden="true">↗</span></a>
-          </header>
 
           <div class="scene-status" id="scene-status" role="status" aria-live="polite">
             Preparing the descent…
@@ -363,7 +373,7 @@
                 <span class="library__category">Forgotten Science</span>
                 <span class="library__symbol" aria-hidden="true">↘</span>
               </button>
-              <div class="library__story" id="library-story-science" hidden>
+              <div class="library__story" id="library-story-science">
                 <p>One collection describes a science built on resonance rather than force. Crystals, water and sound were believed to work as one living instrument, creating light, healing chambers and machines that needed no fuel.</p>
               </div>
             </article>
@@ -374,65 +384,11 @@
                 <span class="library__category">The Origins of Humanity</span>
                 <span class="library__symbol" aria-hidden="true">↘</span>
               </button>
-              <div class="library__story" id="library-story-humanity" hidden>
+              <div class="library__story" id="library-story-humanity">
                 <p>The most guarded volumes tell of humanity as a traveler, not a conqueror. They speak of an ancient exodus from the inner world and a promise that, when the surface is ready, the first memory will return.</p>
               </div>
             </article>
           </div>
-        </div>
-      </section>
-
-      <section class="mysteries" id="mysteries" aria-labelledby="mysteries-title">
-        <div class="mysteries__header">
-          <p class="eyebrow"><span class="eyebrow__line"></span> The Mysteries · Questions Without Answers</p>
-          <h2 class="mysteries__title" id="mysteries-title">Some Mysteries Were Never Meant to Be Solved.</h2>
-          <p class="mysteries__intro">Every answer opens another door. Some doors have waited in the dark for thousands of years.</p>
-        </div>
-
-        <div class="mystery__list" data-mysteries>
-          <article class="mystery__card is-active">
-            <button class="mystery__trigger" type="button" aria-expanded="true" aria-controls="mystery-answer-civilization">
-              <span class="mystery__number">01</span>
-              <span class="mystery__question">Does an ancient civilization still exist beneath the Earth?</span>
-              <span class="mystery__symbol" aria-hidden="true">↘</span>
-            </button>
-            <div class="mystery__answer" id="mystery-answer-civilization">
-              <p>Some explorers believed the tunnels were not empty, but carefully guarded. They described distant lights beneath the ground and traces of a city that seemed to breathe with the mountains.</p>
-            </div>
-          </article>
-
-          <article class="mystery__card">
-            <button class="mystery__trigger" type="button" aria-expanded="false" aria-controls="mystery-answer-caves">
-              <span class="mystery__number">02</span>
-              <span class="mystery__question">What secrets are hidden within the deepest caves?</span>
-              <span class="mystery__symbol" aria-hidden="true">↘</span>
-            </button>
-            <div class="mystery__answer" id="mystery-answer-caves" hidden>
-              <p>Beyond the last familiar map, the caves may hold rivers that never see the sun, stones that remember sound, and doorways shaped by hands no history can name.</p>
-            </div>
-          </article>
-
-          <article class="mystery__card">
-            <button class="mystery__trigger" type="button" aria-expanded="false" aria-controls="mystery-answer-history">
-              <span class="mystery__number">03</span>
-              <span class="mystery__question">Could forgotten knowledge change our understanding of history?</span>
-              <span class="mystery__symbol" aria-hidden="true">↘</span>
-            </button>
-            <div class="mystery__answer" id="mystery-answer-history" hidden>
-              <p>If even one lost record survived, the story of humanity might become less a straight line and more a hidden circle: civilizations rising, disappearing, and leaving their wisdom for another age.</p>
-            </div>
-          </article>
-
-          <article class="mystery__card">
-            <button class="mystery__trigger" type="button" aria-expanded="false" aria-controls="mystery-answer-myth">
-              <span class="mystery__number">04</span>
-              <span class="mystery__question">Is Agartha a myth, a metaphor, or something more?</span>
-              <span class="mystery__symbol" aria-hidden="true">↘</span>
-            </button>
-            <div class="mystery__answer" id="mystery-answer-myth" hidden>
-              <p>Perhaps Agartha is a place. Perhaps it is the name we give to the part of ourselves that still believes the unknown can be beautiful, intelligent and waiting just beyond the light.</p>
-            </div>
-          </article>
         </div>
       </section>
 
@@ -500,6 +456,71 @@
               </figcaption>
             </figure>
           </article>
+        </div>
+      </section>
+
+      <section class="mysteries" id="mysteries" aria-labelledby="mysteries-title">
+        <div class="mysteries__header">
+          <p class="eyebrow"><span class="eyebrow__line"></span> The Mysteries · Questions Without Answers</p>
+          <h2 class="mysteries__title" id="mysteries-title">Some Mysteries Were Never Meant to Be Solved.</h2>
+          <p class="mysteries__intro">Every answer opens another door. Some doors have waited in the dark for thousands of years.</p>
+        </div>
+
+        <div class="mystery__list" data-mysteries>
+          <article class="mystery__card is-active">
+            <button class="mystery__trigger" type="button" aria-expanded="true" aria-controls="mystery-answer-civilization">
+              <span class="mystery__number">01</span>
+              <span class="mystery__question">Does an ancient civilization still exist beneath the Earth?</span>
+              <span class="mystery__symbol" aria-hidden="true">↘</span>
+            </button>
+            <div class="mystery__answer" id="mystery-answer-civilization">
+              <p>Some explorers believed the tunnels were not empty, but carefully guarded. They described distant lights beneath the ground and traces of a city that seemed to breathe with the mountains.</p>
+            </div>
+          </article>
+
+          <article class="mystery__card">
+            <button class="mystery__trigger" type="button" aria-expanded="false" aria-controls="mystery-answer-caves">
+              <span class="mystery__number">02</span>
+              <span class="mystery__question">What secrets are hidden within the deepest caves?</span>
+              <span class="mystery__symbol" aria-hidden="true">↘</span>
+            </button>
+            <div class="mystery__answer" id="mystery-answer-caves">
+              <p>Beyond the last familiar map, the caves may hold rivers that never see the sun, stones that remember sound, and doorways shaped by hands no history can name.</p>
+            </div>
+          </article>
+
+          <article class="mystery__card">
+            <button class="mystery__trigger" type="button" aria-expanded="false" aria-controls="mystery-answer-history">
+              <span class="mystery__number">03</span>
+              <span class="mystery__question">Could forgotten knowledge change our understanding of history?</span>
+              <span class="mystery__symbol" aria-hidden="true">↘</span>
+            </button>
+            <div class="mystery__answer" id="mystery-answer-history">
+              <p>If even one lost record survived, the story of humanity might become less a straight line and more a hidden circle: civilizations rising, disappearing, and leaving their wisdom for another age.</p>
+            </div>
+          </article>
+
+          <article class="mystery__card">
+            <button class="mystery__trigger" type="button" aria-expanded="false" aria-controls="mystery-answer-myth">
+              <span class="mystery__number">04</span>
+              <span class="mystery__question">Is Agartha a myth, a metaphor, or something more?</span>
+              <span class="mystery__symbol" aria-hidden="true">↘</span>
+            </button>
+            <div class="mystery__answer" id="mystery-answer-myth">
+              <p>Perhaps Agartha is a place. Perhaps it is the name we give to the part of ourselves that still believes the unknown can be beautiful, intelligent and waiting just beyond the light.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="final" id="final" aria-labelledby="final-title">
+        <img class="final__image" src="final.jpeg" alt="Panoramic underground landscape beyond the known world" loading="lazy" decoding="async">
+        <div class="final__veil" aria-hidden="true"></div>
+        <div class="final__content">
+          <p class="eyebrow"><span class="eyebrow__line"></span> Beyond the Known World</p>
+          <h2 class="final__title" id="final-title">AGARTHA</h2>
+          <p class="final__text">Somewhere beyond the boundaries of the known world, a forgotten civilization awaits.</p>
+          <p class="final__tagline">THE JOURNEY NEVER ENDS</p>
         </div>
       </section>
 
