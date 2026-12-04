@@ -386,12 +386,76 @@ function setupJourneyMap() {
   window.addEventListener('resize', () => positionInfo(activePoint));
 }
 
+function setupLibraryAccordion() {
+  const accordion = document.querySelector('[data-library-accordion]');
+
+  if (!accordion) {
+    return;
+  }
+
+  const items = [...accordion.querySelectorAll('.library__item')];
+
+  function showItem(item) {
+    for (const currentItem of items) {
+      const trigger = currentItem.querySelector('.library__trigger');
+      const story = currentItem.querySelector('.library__story');
+      const isActive = currentItem === item;
+
+      currentItem.classList.toggle('is-active', isActive);
+      trigger.setAttribute('aria-expanded', String(isActive));
+      story.hidden = !isActive;
+    }
+  }
+
+  for (const item of items) {
+    item.querySelector('.library__trigger').addEventListener('click', () => {
+      showItem(item);
+    });
+  }
+
+  const initialItem = items.find((item) => item.classList.contains('is-active')) || items[0];
+  showItem(initialItem);
+}
+
+function setupMysteries() {
+  const list = document.querySelector('[data-mysteries]');
+
+  if (!list) {
+    return;
+  }
+
+  const cards = [...list.querySelectorAll('.mystery__card')];
+
+  function showCard(card) {
+    for (const currentCard of cards) {
+      const trigger = currentCard.querySelector('.mystery__trigger');
+      const answer = currentCard.querySelector('.mystery__answer');
+      const isActive = currentCard === card;
+
+      currentCard.classList.toggle('is-active', isActive);
+      trigger.setAttribute('aria-expanded', String(isActive));
+      answer.hidden = !isActive;
+    }
+  }
+
+  for (const card of cards) {
+    card.querySelector('.mystery__trigger').addEventListener('click', () => {
+      showCard(card);
+    });
+  }
+
+  const initialCard = cards.find((card) => card.classList.contains('is-active')) || cards[0];
+  showCard(initialCard);
+}
+
 page.classList.add('is-enhanced');
 page.classList.toggle('is-reduced-motion', reducedMotion.matches);
 revealTimelineOnScroll();
 revealCivilizationOnScroll();
 revealWondersOnScroll();
 setupJourneyMap();
+setupLibraryAccordion();
+setupMysteries();
 resizeCanvas();
 requestSceneUpdate();
 
