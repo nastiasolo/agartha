@@ -234,7 +234,6 @@ function setupSoundscape() {
     audioToggle.setAttribute('aria-pressed', String(isEnabled));
     audioToggle.setAttribute('aria-label', isEnabled ? 'Turn sound off' : 'Turn sound on');
     audioToggle.querySelector('.audio-toggle__label').textContent = isEnabled ? 'Sound on' : 'Sound off';
-    audioToggle.querySelector('.audio-toggle__icon').textContent = isEnabled ? '◉' : '◌';
   }
 
   function filePlayHover() {
@@ -372,7 +371,7 @@ function setupJourneyMap() {
   const infoTitle = document.querySelector('#journey-info-title');
   const infoDescription = document.querySelector('#journey-info-description');
   const points = [...map.querySelectorAll('.journey__point')];
-  let activePoint = points.find((point) => point.classList.contains('is-active')) || points[0];
+  let activePoint = null;
   const locations = {
     valley: {
       index: '01 / 05',
@@ -468,7 +467,9 @@ function setupJourneyMap() {
     }
 
     for (const point of points) {
-      point.classList.toggle('is-active', point.dataset.location === locationKey);
+      const isActive = point.dataset.location === locationKey;
+      point.classList.toggle('is-active', isActive);
+      point.setAttribute('aria-expanded', String(isActive));
     }
 
     activePoint = points.find((point) => point.dataset.location === locationKey) || activePoint;
@@ -476,16 +477,86 @@ function setupJourneyMap() {
     infoIndex.textContent = location.index;
     infoTitle.textContent = location.title;
     infoDescription.textContent = location.description;
+    info.hidden = false;
     window.requestAnimationFrame(() => positionInfo(activePoint));
   }
 
-  for (const point of points) {
-    point.addEventListener('mouseenter', () => showLocation(point.dataset.location));
-    point.addEventListener('focus', () => showLocation(point.dataset.location));
-    point.addEventListener('click', () => showLocation(point.dataset.location));
+  function hideLocation() {
+    for (const point of points) {
+      point.classList.remove('is-active');
+      point.setAttribute('aria-expanded', 'false');
+    }
+
+    activePoint = null;
+    info.hidden = true;
   }
 
-  showLocation(activePoint.dataset.location);
+  function isOpen(point) {
+    return activePoint === point && !info.hidden;
+  }
+
+  let lastPointerType = '';
+
+  for (const point of points) {
+    point.addEventListener('pointerdown', (event) => {
+      lastPointerType = event.pointerType;
+    });
+
+    // Mouse: the card follows the hover and disappears when the cursor leaves.
+    point.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') {
+        showLocation(point.dataset.location);
+      }
+    });
+
+    point.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse' && isOpen(point)) {
+        hideLocation();
+      }
+    });
+
+    // Touch and keyboard: tap/Enter opens the card, the same tap again closes it.
+    point.addEventListener('click', () => {
+      const pointerType = lastPointerType;
+      lastPointerType = '';
+
+      if (pointerType === 'mouse') {
+        return;
+      }
+
+      if (isOpen(point)) {
+        hideLocation();
+      } else {
+        showLocation(point.dataset.location);
+      }
+    });
+
+    point.addEventListener('focus', () => {
+      if (point.matches(':focus-visible')) {
+        showLocation(point.dataset.location);
+      }
+    });
+
+    point.addEventListener('blur', () => {
+      if (isOpen(point) && !point.matches(':hover')) {
+        hideLocation();
+      }
+    });
+  }
+
+  // Tapping anywhere outside the points closes the card.
+  document.addEventListener('pointerdown', (event) => {
+    if (activePoint && !event.target.closest('.journey__point')) {
+      hideLocation();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && activePoint) {
+      hideLocation();
+    }
+  });
+
   window.addEventListener('resize', () => positionInfo(activePoint));
 }
 

@@ -23,7 +23,7 @@
       <section class="stage" id="stage" aria-label="A scroll journey into Agartha">
         <header class="topbar">
           <a class="wordmark" href="#top" aria-label="Agartha home">
-            <span class="wordmark__symbol" aria-hidden="true">✳</span>
+            <svg class="wordmark__symbol" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
             <span>AGARTHA</span>
           </a>
           <p class="topbar__note">A legend beneath the world</p>
@@ -33,10 +33,10 @@
               <input class="audio-mixer__range" id="audio-volume" type="range" min="0" max="1" step="0.01" value="0.5" aria-label="Sound volume">
             </label>
             <button class="audio-toggle" id="audio-toggle" type="button" aria-pressed="false" aria-label="Turn sound on">
-              <span class="audio-toggle__icon" aria-hidden="true">◌</span>
+              <svg class="audio-toggle__icon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="audio-toggle__off" d="M16 9.5l5 5M21 9.5l-5 5"/><path class="audio-toggle__on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
               <span class="audio-toggle__label">Sound off</span>
             </button>
-            <a class="topbar__link" href="#legend-notes">The legend <span class="topbar__arrow" aria-hidden="true">↗</span></a>
+            <a class="topbar__link" href="#legend-notes">The legend <svg class="topbar__arrow icon" aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em"><path d="M7 17L17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           </div>
         </header>
 
@@ -56,7 +56,7 @@
               of the known world.
             </p>
             <button class="scroll-cue" id="scroll-cue" type="button" aria-label="Scroll to descend">
-              <span class="scroll-cue__icon" aria-hidden="true">↓</span>
+              <span class="scroll-cue__icon" aria-hidden="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em"><path d="M12 4v16M5 13l7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
               <span>Scroll to descend</span>
             </button>
           </div>
@@ -94,7 +94,7 @@
           <div class="finale copy" data-start="0.94" data-end="1.1">
             <p class="eyebrow"><span class="eyebrow__line"></span> The descent ends here</p>
             <h2>Some worlds<br>are found in stories.</h2>
-            <a class="text-link" href="#legend-notes">Explore the legend <span class="text-link__arrow" aria-hidden="true">↓</span></a>
+            <a class="text-link" href="#legend-notes">Explore the legend <svg class="text-link__arrow icon" aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em"><path d="M12 4v16M5 13l7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           </div>
 
           <div class="progress" aria-hidden="true">
@@ -269,35 +269,35 @@
           <div class="journey__map" id="journey-map">
             <img class="journey__map-image" src="map.webp" alt="Illustrated map of the underground realms of Agartha" loading="lazy" decoding="async">
 
-            <button class="journey__point journey__point--valley is-active" type="button" data-location="valley" aria-label="Show The Emerald Valley">
+            <button class="journey__point journey__point--valley" type="button" data-location="valley" aria-controls="journey-info" aria-expanded="false" aria-label="Show The Emerald Valley">
               <span class="journey__point-dot" aria-hidden="true"></span>
               <span class="journey__point-number">01</span>
             </button>
-            <button class="journey__point journey__point--city" type="button" data-location="city" aria-label="Show The Golden City">
+            <button class="journey__point journey__point--city" type="button" data-location="city" aria-controls="journey-info" aria-expanded="false" aria-label="Show The Golden City">
               <span class="journey__point-dot" aria-hidden="true"></span>
               <span class="journey__point-number">02</span>
             </button>
-            <button class="journey__point journey__point--lakes" type="button" data-location="lakes" aria-label="Show The Crystal Lakes">
+            <button class="journey__point journey__point--lakes" type="button" data-location="lakes" aria-controls="journey-info" aria-expanded="false" aria-label="Show The Crystal Lakes">
               <span class="journey__point-dot" aria-hidden="true"></span>
               <span class="journey__point-number">03</span>
             </button>
-            <button class="journey__point journey__point--sanctuaries" type="button" data-location="sanctuaries" aria-label="Show The Ancient Sanctuaries">
+            <button class="journey__point journey__point--sanctuaries" type="button" data-location="sanctuaries" aria-controls="journey-info" aria-expanded="false" aria-label="Show The Ancient Sanctuaries">
               <span class="journey__point-dot" aria-hidden="true"></span>
               <span class="journey__point-number">04</span>
             </button>
-            <button class="journey__point journey__point--forest" type="button" data-location="forest" aria-label="Show The Whispering Forest">
+            <button class="journey__point journey__point--forest" type="button" data-location="forest" aria-controls="journey-info" aria-expanded="false" aria-label="Show The Whispering Forest">
               <span class="journey__point-dot" aria-hidden="true"></span>
               <span class="journey__point-number">05</span>
             </button>
 
-            <aside class="journey__info" id="journey-info" aria-live="polite">
+            <aside class="journey__info" id="journey-info" aria-live="polite" hidden>
               <p class="journey__info-index" id="journey-info-index">01 / 05</p>
               <h3 id="journey-info-title">The Emerald Valley</h3>
               <p id="journey-info-description">An endless landscape of ancient forests, towering mountains and hidden waterfalls.</p>
-              <span class="journey__info-hint">Hover or tap a point to explore</span>
             </aside>
           </div>
         </div>
+        <p class="journey__hint">Hover or tap a point to explore</p>
       </section>
 
       <section class="civilization" id="civilization" aria-labelledby="civilization-title">
@@ -362,7 +362,7 @@
               <button class="library__trigger" type="button" aria-expanded="true" aria-controls="library-story-civilizations">
                 <span class="library__number">01</span>
                 <span class="library__category">Ancient Civilizations</span>
-                <span class="library__symbol" aria-hidden="true">↘</span>
+                <svg class="library__symbol icon" aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em"><path d="M7 7l10 10M17 8v9H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
               <div class="library__story" id="library-story-civilizations">
                 <p>Its oldest shelves are said to remember the civilizations that vanished from the surface: cities swallowed by sand, kingdoms lost beneath ice, and seafarers who mapped the stars before written history began.</p>
@@ -373,7 +373,7 @@
               <button class="library__trigger" type="button" aria-expanded="false" aria-controls="library-story-science">
                 <span class="library__number">02</span>
                 <span class="library__category">Forgotten Science</span>
-                <span class="library__symbol" aria-hidden="true">↘</span>
+                <svg class="library__symbol icon" aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em"><path d="M7 7l10 10M17 8v9H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
               <div class="library__story" id="library-story-science">
                 <p>One collection describes a science built on resonance rather than force. Crystals, water and sound were believed to work as one living instrument, creating light, healing chambers and machines that needed no fuel.</p>
@@ -384,7 +384,7 @@
               <button class="library__trigger" type="button" aria-expanded="false" aria-controls="library-story-humanity">
                 <span class="library__number">03</span>
                 <span class="library__category">The Origins of Humanity</span>
-                <span class="library__symbol" aria-hidden="true">↘</span>
+                <svg class="library__symbol icon" aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em"><path d="M7 7l10 10M17 8v9H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
               <div class="library__story" id="library-story-humanity">
                 <p>The most guarded volumes tell of humanity as a traveler, not a conqueror. They speak of an ancient exodus from the inner world and a promise that, when the surface is ready, the first memory will return.</p>
@@ -473,7 +473,7 @@
             <button class="mystery__trigger" type="button" aria-expanded="true" aria-controls="mystery-answer-civilization">
               <span class="mystery__number">01</span>
               <span class="mystery__question">Does an ancient civilization still exist beneath the Earth?</span>
-              <span class="mystery__symbol" aria-hidden="true">↘</span>
+              <svg class="mystery__symbol icon" aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em"><path d="M7 7l10 10M17 8v9H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <div class="mystery__answer" id="mystery-answer-civilization">
               <p>Some explorers believed the tunnels were not empty, but carefully guarded. They described distant lights beneath the ground and traces of a city that seemed to breathe with the mountains.</p>
@@ -484,7 +484,7 @@
             <button class="mystery__trigger" type="button" aria-expanded="false" aria-controls="mystery-answer-caves">
               <span class="mystery__number">02</span>
               <span class="mystery__question">What secrets are hidden within the deepest caves?</span>
-              <span class="mystery__symbol" aria-hidden="true">↘</span>
+              <svg class="mystery__symbol icon" aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em"><path d="M7 7l10 10M17 8v9H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <div class="mystery__answer" id="mystery-answer-caves">
               <p>Beyond the last familiar map, the caves may hold rivers that never see the sun, stones that remember sound, and doorways shaped by hands no history can name.</p>
@@ -495,7 +495,7 @@
             <button class="mystery__trigger" type="button" aria-expanded="false" aria-controls="mystery-answer-history">
               <span class="mystery__number">03</span>
               <span class="mystery__question">Could forgotten knowledge change our understanding of history?</span>
-              <span class="mystery__symbol" aria-hidden="true">↘</span>
+              <svg class="mystery__symbol icon" aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em"><path d="M7 7l10 10M17 8v9H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <div class="mystery__answer" id="mystery-answer-history">
               <p>If even one lost record survived, the story of humanity might become less a straight line and more a hidden circle: civilizations rising, disappearing, and leaving their wisdom for another age.</p>
@@ -506,7 +506,7 @@
             <button class="mystery__trigger" type="button" aria-expanded="false" aria-controls="mystery-answer-myth">
               <span class="mystery__number">04</span>
               <span class="mystery__question">Is Agartha a myth, a metaphor, or something more?</span>
-              <span class="mystery__symbol" aria-hidden="true">↘</span>
+              <svg class="mystery__symbol icon" aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em"><path d="M7 7l10 10M17 8v9H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <div class="mystery__answer" id="mystery-answer-myth">
               <p>Perhaps Agartha is a place. Perhaps it is the name we give to the part of ourselves that still believes the unknown can be beautiful, intelligent and waiting just beyond the light.</p>
@@ -528,10 +528,10 @@
 
       <footer class="footer">
         <a class="wordmark" href="#top">
-          <span class="wordmark__symbol" aria-hidden="true">✳</span>
+          <svg class="wordmark__symbol" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           <span>AGARTHA</span>
         </a>
-        <a class="back-to-top" href="#top">Back to the surface ↑</a>
+        <a class="back-to-top" href="#top">Back to the surface <svg class="back-to-top__arrow icon" aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em"><path d="M12 20V4M5 11l7-7 7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </footer>
     </main>
   </body>
