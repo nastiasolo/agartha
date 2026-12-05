@@ -53,15 +53,18 @@ Then open <http://localhost:8000>.
 ## Project structure
 
 ```
-index.html          page markup
-styles.css          all styles
-script.js           scroll sequence, soundscape, map, accordions, reveal animations
-frames/             363 WebP frames for the scroll sequence
-locations/          Five Realms images
-video/wonders/      Wonders images
-audio/              ambient loop, hover and swoosh sounds
-paper.jpg           paper texture overlay
-docs/screenshots/   images used in this README
+index.html
+assets/
+  css/styles.css        all styles
+  js/script.js          scroll sequence, soundscape, map, accordions, reveal animations
+  audio/                ambient loop, hover and swoosh sounds
+  images/
+    frames/             363 WebP frames for the scroll sequence
+    realms/             Five Realms images
+    wonders/            Wonders images
+    civilization.webp, library.webp, map.webp, final.webp
+    paper.webp          paper texture overlay
+docs/screenshots/       images used in this README
 ```
 
 ## Deployment
