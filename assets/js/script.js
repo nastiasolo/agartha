@@ -162,9 +162,14 @@ function updateScene() {
         if (targetIndex === requestedIndex) {
           lastDrawnIndex = requestedIndex;
           drawImage(image);
+          status.classList.add('is-hidden');
         }
       })
       .catch(() => {
+        if (targetIndex !== requestedIndex) {
+          return;
+        }
+
         status.textContent = 'The scene could not load. Please refresh to try again.';
         status.classList.remove('is-hidden');
       });
@@ -172,8 +177,11 @@ function updateScene() {
     if (previousIndex < 0 || Math.abs(targetIndex - previousIndex) > 1) {
       preloadAround(targetIndex);
     } else {
-      loadFrame(targetIndex + Math.sign(targetIndex - previousIndex) * PREFETCH_RADIUS)
-        .catch(() => {});
+      const nextIndex = targetIndex + Math.sign(targetIndex - previousIndex) * PREFETCH_RADIUS;
+
+      if (nextIndex >= 0 && nextIndex < FRAME_COUNT) {
+        loadFrame(nextIndex).catch(() => {});
+      }
     }
   }
 }
@@ -192,9 +200,17 @@ function setupSoundscape() {
     return null;
   }
 
-  const ambientAudio = new Audio('assets/audio/ambient.mp3');
-  const swooshAudio = new Audio('assets/audio/swoosh.mp3');
-  const hoverAudio = new Audio('assets/audio/hover.mp3');
+  // Sound is off by default, so nothing is downloaded until it is turned on.
+  function createAudio(src) {
+    const audio = new Audio();
+    audio.preload = 'none';
+    audio.src = src;
+    return audio;
+  }
+
+  const ambientAudio = createAudio('assets/audio/ambient.mp3');
+  const swooshAudio = createAudio('assets/audio/swoosh.mp3');
+  const hoverAudio = createAudio('assets/audio/hover.mp3');
   let fileAudioEnabled = false;
   let fileLastProgress = 0;
   let fileLastScrollSound = 0;
@@ -247,6 +263,8 @@ function setupSoundscape() {
     fileToggleState(fileAudioEnabled);
 
     if (fileAudioEnabled) {
+      swooshAudio.preload = 'auto';
+      hoverAudio.preload = 'auto';
       ambientAudio.play().catch(() => {});
     } else {
       ambientAudio.pause();
