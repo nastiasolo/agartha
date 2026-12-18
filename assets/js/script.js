@@ -1,6 +1,10 @@
 const FRAME_COUNT = 363;
 const PREFETCH_RADIUS = 7;
 const CACHE_LIMIT = 24;
+const DOWNLOAD_CONCURRENCY = 10;
+const LOADER_STRIDE = 4; // The loader waits for every 4th frame; the rest follow in the background.
+const LOADER_MIN_TIME = 2500; // Long enough to read the sound hint when frames are cached.
+const LOADER_MAX_TIME = 20000; // Never hold a visitor on a slow connection longer than this.
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const page = document.querySelector('.page');
@@ -15,9 +19,14 @@ const captions = [...document.querySelectorAll('.fact, .finale')];
 const scrollCue = document.querySelector('#scroll-cue');
 const audioToggle = document.querySelector('#audio-toggle');
 const audioVolume = document.querySelector('#audio-volume');
+const loader = document.querySelector('#loader');
+const loaderBar = document.querySelector('#loader-bar');
+const loaderSound = document.querySelector('#loader-sound');
 
 const frames = new Map();
 const pendingFrames = new Map();
+const frameFiles = new Map();
+const pendingFiles = new Map();
 let lastDrawnIndex = -1;
 let targetIndex = 0;
 let scrollTickPending = false;
@@ -32,6 +41,48 @@ function framePath(index) {
   return `assets/images/frames/frame_${filename}.webp`;
 }
 
+// Keeps the compressed file in memory, so scrubbing only has to decode it.
+function downloadFrame(index) {
+  if (frameFiles.has(index)) {
+    return Promise.resolve(frameFiles.get(index));
+  }
+
+  if (pendingFiles.has(index)) {
+    return pendingFiles.get(index);
+  }
+
+  const download = fetch(framePath(index))
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error(`Unable to load ${framePath(index)}`);
+      }
+
+      return response.blob();
+    })
+    .then((file) => {
+      frameFiles.set(index, file);
+      return file;
+    })
+    .finally(() => pendingFiles.delete(index));
+
+  pendingFiles.set(index, download);
+  return download;
+}
+
+function nearestDownloadedFrame(index) {
+  for (let offset = 0; offset < FRAME_COUNT; offset += 1) {
+    if (frameFiles.has(index - offset)) {
+      return index - offset;
+    }
+
+    if (frameFiles.has(index + offset)) {
+      return index + offset;
+    }
+  }
+
+  return -1;
+}
+
 function loadFrame(index) {
   if (frames.has(index)) {
     return Promise.resolve(frames.get(index));
@@ -43,6 +94,7 @@ function loadFrame(index) {
 
   const image = new Image();
   image.decoding = 'async';
+  let objectUrl = '';
 
   const loaded = new Promise((resolve, reject) => {
     image.onload = async () => {
@@ -58,17 +110,28 @@ function loadFrame(index) {
       } catch (error) {
         pendingFrames.delete(index);
         reject(error);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
       }
     };
 
     image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
       pendingFrames.delete(index);
       reject(new Error(`Unable to load ${framePath(index)}`));
     };
   });
 
   pendingFrames.set(index, loaded);
-  image.src = framePath(index);
+  downloadFrame(index)
+    .then((file) => {
+      objectUrl = URL.createObjectURL(file);
+      image.src = objectUrl;
+    })
+    .catch(() => {
+      // fetch() is unavailable when the page is opened straight from disk.
+      image.src = framePath(index);
+    });
   return loaded;
 }
 
@@ -118,6 +181,18 @@ function preloadAround(index) {
   }
 }
 
+// Draws a frame only if it is closer to the scroll position than the current one.
+function showFrame(index, image) {
+  const isCloser = lastDrawnIndex < 0
+    || Math.abs(index - targetIndex) < Math.abs(lastDrawnIndex - targetIndex);
+
+  if (isCloser) {
+    lastDrawnIndex = index;
+    drawImage(image);
+    status.classList.add('is-hidden');
+  }
+}
+
 function updateCaption(caption, progress) {
   const start = Number(caption.dataset.start);
   const end = Number(caption.dataset.end);
@@ -158,13 +233,7 @@ function updateScene() {
     const requestedIndex = targetIndex;
 
     loadFrame(requestedIndex)
-      .then((image) => {
-        if (targetIndex === requestedIndex) {
-          lastDrawnIndex = requestedIndex;
-          drawImage(image);
-          status.classList.add('is-hidden');
-        }
-      })
+      .then((image) => showFrame(requestedIndex, image))
       .catch(() => {
         if (targetIndex !== requestedIndex) {
           return;
@@ -173,6 +242,15 @@ function updateScene() {
         status.textContent = 'The scene could not load. Please refresh to try again.';
         status.classList.remove('is-hidden');
       });
+
+    // Until the exact frame arrives, stand in with the closest one we have.
+    if (!frameFiles.has(requestedIndex)) {
+      const standIn = nearestDownloadedFrame(requestedIndex);
+
+      if (standIn >= 0) {
+        loadFrame(standIn).then((image) => showFrame(standIn, image)).catch(() => {});
+      }
+    }
 
     if (previousIndex < 0 || Math.abs(targetIndex - previousIndex) > 1) {
       preloadAround(targetIndex);
@@ -200,7 +278,7 @@ function setupSoundscape() {
     return null;
   }
 
-  // Sound is off by default, so nothing is downloaded until it is turned on.
+  // Sound is off by default, so no audio is downloaded until it is turned on.
   function createAudio(src) {
     const audio = new Audio();
     audio.preload = 'none';
@@ -250,6 +328,8 @@ function setupSoundscape() {
     audioToggle.setAttribute('aria-pressed', String(isEnabled));
     audioToggle.setAttribute('aria-label', isEnabled ? 'Turn sound off' : 'Turn sound on');
     audioToggle.querySelector('.audio-toggle__label').textContent = isEnabled ? 'Sound on' : 'Sound off';
+    loaderSound.setAttribute('aria-pressed', String(isEnabled));
+    loaderSound.querySelector('.audio-toggle__label').textContent = isEnabled ? 'Sound is on' : 'Turn sound on';
   }
 
   function filePlayHover() {
@@ -258,7 +338,7 @@ function setupSoundscape() {
     }
   }
 
-  audioToggle.addEventListener('click', () => {
+  function toggleSound() {
     fileAudioEnabled = !fileAudioEnabled;
     fileToggleState(fileAudioEnabled);
 
@@ -270,7 +350,10 @@ function setupSoundscape() {
       ambientAudio.pause();
       ambientAudio.currentTime = 0;
     }
-  });
+  }
+
+  audioToggle.addEventListener('click', toggleSound);
+  loaderSound.addEventListener('click', toggleSound);
 
   document.querySelectorAll('a, button:not(.library__trigger):not(.mystery__trigger), .realm__card, .wonder__card, .principle').forEach((element) => {
     element.addEventListener('mouseenter', filePlayHover);
@@ -640,6 +723,83 @@ function setupMysteries() {
   showCard(initialCard);
 }
 
+// Coarse to fine, so the whole descent is covered evenly from the first seconds.
+function downloadOrder() {
+  const order = new Set();
+
+  for (let stride = 32; stride >= 1; stride /= 2) {
+    for (let index = 0; index < FRAME_COUNT; index += stride) {
+      order.add(index);
+    }
+  }
+
+  return [...order];
+}
+
+function downloadSequence(onProgress) {
+  const order = downloadOrder();
+  const required = order.filter((index) => index % LOADER_STRIDE === 0).length;
+  let next = 0;
+  let settled = 0;
+
+  async function worker() {
+    while (next < order.length) {
+      const index = order[next];
+      next += 1;
+      await downloadFrame(index).catch(() => {});
+
+      if (index % LOADER_STRIDE === 0) {
+        settled += 1;
+        onProgress(settled / required);
+      }
+    }
+  }
+
+  for (let count = 0; count < DOWNLOAD_CONCURRENCY; count += 1) {
+    worker();
+  }
+}
+
+function runLoader() {
+  const root = document.documentElement;
+
+  if (!root.classList.contains('is-loading')) {
+    // Reduced motion shows a single still frame, so it has no sequence to fetch.
+    if (!reducedMotion.matches) {
+      downloadSequence(() => {});
+    }
+
+    return;
+  }
+
+  const covered = document.querySelectorAll('main, .skip-link');
+  covered.forEach((element) => { element.inert = true; });
+
+  const ready = new Promise((resolve) => {
+    downloadSequence((progress) => {
+      const percent = Math.round(progress * 100);
+      loaderBar.style.transform = `scaleX(${progress})`;
+      loaderBar.parentElement.setAttribute('aria-valuenow', String(percent));
+
+      if (progress === 1) {
+        resolve();
+      }
+    });
+  });
+  const wait = (time) => new Promise((resolve) => { window.setTimeout(resolve, time); });
+  const firstFrame = loadFrame(0).catch(() => {});
+
+  Promise.race([
+    Promise.all([ready, firstFrame, wait(LOADER_MIN_TIME)]),
+    wait(LOADER_MAX_TIME),
+  ]).then(() => {
+    covered.forEach((element) => { element.inert = false; });
+    loader.inert = true;
+    root.classList.remove('is-loading');
+    requestSceneUpdate();
+  });
+}
+
 page.classList.add('is-enhanced');
 page.classList.toggle('is-reduced-motion', reducedMotion.matches);
 revealTimelineOnScroll();
@@ -649,16 +809,13 @@ setupJourneyMap();
 setupLibraryAccordion();
 setupMysteries();
 soundscape = setupSoundscape();
+runLoader();
 resizeCanvas();
 requestSceneUpdate();
 
 loadFrame(0)
   .then((image) => {
-    if (lastDrawnIndex < 0) {
-      lastDrawnIndex = 0;
-      drawImage(image);
-    }
-
+    showFrame(0, image);
     status.classList.add('is-hidden');
     preloadAround(0);
   })

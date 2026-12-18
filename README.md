@@ -8,7 +8,7 @@ A cinematic scroll experience about Agartha, the legendary kingdom said to lie b
 
 ## Features
 
-- **Scroll-driven descent.** The opening is a 363-frame image sequence drawn on a `<canvas>` and scrubbed by scroll. Frames are fetched on demand around the current position and kept in a small cache, so the page never downloads the whole sequence up front.
+- **Scroll-driven descent.** The opening is a 363-frame image sequence drawn on a `<canvas>` and scrubbed by scroll. A short loader fetches every 4th frame before the page opens, so scrolling responds from the first moment; the remaining frames download in the background. Only a few decoded frames are kept in memory at a time.
 - **Story captions.** Three legend captions and a finale fade in at set points of the descent, with a progress rail and a scene counter.
 - **Custom soundscape.** Ambient loop, hover and swoosh effects, with a volume slider and a sound on/off toggle in the navbar. Sound is off until the visitor turns it on.
 - **Interactive map.** Five points on an illustrated map. On desktop the info card follows the hover; on touch a tap opens it and a second tap (or a tap elsewhere) closes it, so it never hides the other points.

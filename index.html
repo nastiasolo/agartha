@@ -28,13 +28,31 @@
     <meta property="og:image:alt" content="The golden city of Agartha beneath the title “The world below.”">
     <meta name="twitter:card" content="summary_large_image">
 
+    <script>
+      // Show the loader before first paint, unless the visit skips the scroll scene.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches && ['', '#top'].includes(location.hash)) {
+        document.documentElement.classList.add('is-loading');
+      }
+    </script>
     <link rel="preload" href="assets/css/styles.css" as="style">
     <link rel="stylesheet" href="assets/css/styles.css">
-    <script defer src="assets/js/script.js"></script>
+    <script defer src="assets/js/script.js" onerror="document.documentElement.classList.remove('is-loading')"></script>
   </head>
   <body class="page">
     <div id="paper" aria-hidden="true"></div>
     <div id="paperlite" aria-hidden="true"></div>
+    <div class="loader" id="loader">
+      <p class="loader__title">Preparing the descent…</p>
+      <div class="loader__track" role="progressbar" aria-label="Loading the scene" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="loader__bar" id="loader-bar"></span>
+      </div>
+      <p class="loader__hint">For a deeper immersion, turn the sound on.</p>
+      <button class="audio-toggle loader__sound" id="loader-sound" type="button" aria-pressed="false">
+        <svg class="audio-toggle__icon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="audio-toggle__off" d="M16 9.5l5 5M21 9.5l-5 5"/><path class="audio-toggle__on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+        <span class="audio-toggle__label">Turn sound on</span>
+      </button>
+    </div>
+
     <a class="skip-link" href="#legend-notes">Skip to the Agartha legend</a>
 
     <main>
